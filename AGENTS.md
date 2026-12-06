@@ -58,19 +58,25 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
   `registerTenant(modId, label, factoryClass, attentionKey, r, g, b)`.
 - A tab is only a class name with static `buildMgmtConsole(float, float)` and `releaseMgmtConsole()`, with no
   page id passed. So each page owns one of the 12 classes in `Slots` (`Slots$S0` to `Slots$S11`).
-- Game classes called directly (compiled against 0.98.5a-RC8 since 1.0.4): `CampaignState.getCore()`,
-  `getEncounterDialog().getCoreUI()` when docked, core screen `ui.newui.oOOo` + 252 `O` (a 256-letter name,
-  `getButtons`, `showPanelAsDialog`, `computePanelWidth`, `MAX_INTEL_WIDTH`, `getCurrentTab`, `dismiss`; named
-  only in ManageBar's import and `activeCore`, locals use `var`), the bar `ui.newui.returnsuper`
-  (`addButton(label, id, null, listener)`, `getButton`, `BUTTON_WIDTH`, `BUTTON_PAD`), the button (held as
-  `ButtonAPI` or `var`, never named: `ui.o0O0` in RC8), the listener `ui.U` and the tab panel `ui.interfacenew`
-  with `ui.newui.b.tabClosed`. The tip picker is `title.O0OO.picker` (same name in RC7 and RC8). The addButton
-  callback type sits in a package named like a class (`title.OoOO...` + `/oOOO$oo`); javac accepts the lambda.
+- Game classes called directly (compiled against 0.98.5a-RC9 since 1.1.1): `CampaignState.getCore()`,
+  `getEncounterDialog().getCoreUI()` when docked, the core screen (`getButtons`, `showPanelAsDialog`,
+  `computePanelWidth`, `MAX_INTEL_WIDTH`, `getCurrentTab`, `dismiss`), the bar (`addButton(label, id, null, listener)`,
+  `getButton`, `getButtons`, `BUTTON_WIDTH`, `BUTTON_PAD`), the button, the listener `ui.U`, the tab panel and the
+  tab-closed hook `ui.newui.b.tabClosed`. Since 1.1.1 ManageBar names none of them: `activeCore(CampaignState::getCore)`
+  infers the core screen's class, everything else is `var`, `ButtonAPI` or `UIPanelAPI`, and the static size limits
+  are read through the instance. So a hotfix that renames them needs only a rebuild. Only `ManageShell` names hidden
+  classes (its superclass, the tab panel, and the hook), and `Tips` names the tip picker `title.O0OO.picker` (same
+  name in RC7 to RC9). `checkContract` finds the core, bar and button from `getCore()`, not by name.
+  RC9 names: core `ui.newui.S`, bar `ui.newui.returnsuper`, button `ui.classnew`, panel `ui.z`, hook `ui.newui.b`,
+  encounter dialog `ui.newui.Oo0O`; the addButton callback type is `title.new.super$oo` (Java keywords, so source
+  cannot name it; passing null compiles).
+  RC8 names: core `ui.newui.oOOo` + 252 `O` (a 256-letter name), bar `ui.newui.returnsuper`, button `ui.o0O0`,
+  panel `ui.interfacenew`, hook `ui.newui.b`, encounter dialog `ui.newui.N`.
   RC7 names: core `ui.newui.oOOo`, bar `ui.newui.Y`, button `ui.classnew`, panel `ui.o000`, hook
   `ui.newui.floatsuper`.
   RC6 names: core `ui.newui.S`, bar `ui.newui.voidsuper`, panel `ui.z`, hook `ui.newui.b`, tips `title.D`.
   In 0.98a these were `ui.newui.L`, `ui.newui.thissuper`, `ui.n`, `ui.interfacenew` and `ui.newui.Y`.
-  0.98.5a-RC4 had the bar as `ui.newui.X` and the button as `ui.classnew`; the RC6, RC7 and RC8 hotfixes renamed them again.
+  0.98.5a-RC4 had the bar as `ui.newui.X` and the button as `ui.classnew`; the RC6, RC7, RC8 and RC9 hotfixes renamed them again.
   The 0.98.5a bar still has the same 7 game buttons and the same backing image.
   A game update can rename these: `checkContract` then fails. Any error at run time turns the button off
   for the session.

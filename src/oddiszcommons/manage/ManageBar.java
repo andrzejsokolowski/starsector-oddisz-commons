@@ -2,6 +2,7 @@ package oddiszcommons.manage;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -9,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.apache.log4j.Logger;
 import org.lwjgl.input.Keyboard;
@@ -22,13 +24,10 @@ import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
+import com.fs.starfarer.api.ui.UIPanelAPI;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.campaign.CampaignState;
-// 0.98.5a-RC8: the core screen's class name is 256 letters long (oOOo then O's); it is named here and in
-// activeCore's return type, everywhere else the code says var.
-import com.fs.starfarer.ui.newui.oOOoOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO;
-import com.fs.starfarer.ui.newui.returnsuper;
 
 /**
  * Puts the Manage button on the campaign bottom bar and shares it with other mods.
@@ -41,10 +40,11 @@ import com.fs.starfarer.ui.newui.returnsuper;
  * is in charge, {@link ManageJoin} (1.0.2: kept apart, so it works even when this class breaks) hands that mod one
  * tab per page.
  *
- * <p>The game classes used here ({@code CampaignState}, the core screen {@code ui.newui.oOOoOO...} with a
- * 256-letter name, the bar {@code returnsuper}) are the game's own, compiled against 0.98.5a-RC8. The button's own class is
- * never named: it is held as a ButtonAPI or through {@code var}, so a rename of it only needs a
- * rebuild. Any error
+ * <p>The game classes used here (the core screen, its bottom bar, the bar's buttons) are the game's own hidden
+ * classes, which every game hotfix renames. This class never names them: the core screen comes from
+ * {@code CampaignState::getCore} through {@link #activeCore}, everything else is held through {@code var},
+ * {@link ButtonAPI} or {@link UIPanelAPI}. A rename then needs only a rebuild (compiled against 0.98.5a-RC9 since
+ * 1.1.1). Only {@link ManageShell} names hidden classes, its superclass and its tab-closed hook. Any error
  * turns the button off for the session instead of breaking the game.
  */
 public final class ManageBar implements EveryFrameScript {
@@ -200,7 +200,7 @@ public final class ManageBar implements EveryFrameScript {
     // ---- OddiszCommons is in charge -----------------------------------------------------------------
 
     private void host(MemoryAPI memory) {
-        var core = activeCore();
+        var core = activeCore(CampaignState::getCore);
         if (core == null) {
             return;
         }
@@ -211,8 +211,15 @@ public final class ManageBar implements EveryFrameScript {
         syncOwnTenants();
         var button = bar.getButton(BUTTON_ID);
         if (button == null) {
-            addButton(bar);
+            float ownEnd = gameButtonsEnd(bar, bar.getButtons().values());
+            addPlate(bar, ownEnd, bar.BUTTON_WIDTH + bar.BUTTON_PAD);
+            // The bar places a new button right of its last one and grows to fit it.
+            bar.addButton(BUTTON_LABEL, BUTTON_ID, null, (input, source) -> onButtonClicked());
             button = bar.getButton(BUTTON_ID);
+            if (button == null) {
+                throw new IllegalStateException("the bottom bar did not keep the Manage button");
+            }
+            button.setShortcut(SHORTCUT, false);
         }
         if (!hosting || !(memory.get(HANDSHAKE_KEY) instanceof Map)) {
             hosting = true;
@@ -247,8 +254,14 @@ public final class ManageBar implements EveryFrameScript {
         }
     }
 
-    /** The core screen whose bar is on screen: the campaign's own, or the one opened while docked. */
-    private static oOOoOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO activeCore() {
+    /**
+     * The core screen whose bar is on screen: the campaign's own, or the one opened while docked. Every caller
+     * passes {@code CampaignState::getCore}, so {@code C} is the core screen's class without this code naming it
+     * (every game hotfix renames it). While docked, the encounter dialog's {@code getCoreUI()} returns the same
+     * class ({@code checkContract} verifies it).
+     */
+    @SuppressWarnings("unchecked")
+    private static <C> C activeCore(Function<CampaignState, C> campaignCore) {
         CampaignUIAPI ui = Global.getSector().getCampaignUI();
         if (!(ui instanceof CampaignState)) {
             return null;
@@ -256,37 +269,25 @@ public final class ManageBar implements EveryFrameScript {
         CampaignState state = (CampaignState) ui;
         if (ui.getCurrentInteractionDialog() != null) {
             var dialog = state.getEncounterDialog();
-            return dialog == null ? null : dialog.getCoreUI();
+            return dialog == null ? null : (C) dialog.getCoreUI();
         }
-        return state.getCore();
-    }
-
-    private void addButton(returnsuper bar) {
-        float ownEnd = gameButtonsEnd(bar);
-        addPlate(bar, ownEnd);
-        // The bar places a new button right of its last one and grows to fit it.
-        bar.addButton(BUTTON_LABEL, BUTTON_ID, null, (input, source) -> onButtonClicked());
-        ButtonAPI button = bar.getButton(BUTTON_ID);
-        if (button == null) {
-            throw new IllegalStateException("the bottom bar did not keep the Manage button");
-        }
-        button.setShortcut(SHORTCUT, false);
+        return campaignCore.apply(state);
     }
 
     /** Where the bar's buttons end, measured from the bar's left edge. */
-    private static float gameButtonsEnd(returnsuper bar) {
+    private static float gameButtonsEnd(UIPanelAPI bar, Collection<? extends ButtonAPI> buttons) {
         PositionAPI barPos = bar.getPosition();
         float end = 0f;
-        for (ButtonAPI b : bar.getButtons().values()) {
+        for (ButtonAPI b : buttons) {
             PositionAPI p = b.getPosition();
             end = Math.max(end, p.getX() + p.getWidth() - barPos.getX());
         }
         return end;
     }
 
-    private void addPlate(returnsuper bar, float ownEnd) {
+    /** {@code cell} is the width of one bar button plus the gap after it. */
+    private void addPlate(UIPanelAPI bar, float ownEnd, float cell) {
         SpriteAPI plate = Global.getSettings().getSprite("ui", "tripad_button_holder");
-        float cell = bar.BUTTON_WIDTH + bar.BUTTON_PAD;
         float edge = plate == null ? -1f : plate.getWidth() - ownEnd;
         if (plate == null || ownEnd < cell || edge < 0f || edge > MAX_EDGE) {
             if (!plateSkippedLogged) {
@@ -303,7 +304,7 @@ public final class ManageBar implements EveryFrameScript {
 
     private void onButtonClicked() {
         try {
-            var core = activeCore();
+            var core = activeCore(CampaignState::getCore);
             ButtonAPI button = core == null || core.getButtons() == null ? null : core.getButtons().getButton(BUTTON_ID);
             if (button != null) {
                 button.setChecked(false);
@@ -325,7 +326,7 @@ public final class ManageBar implements EveryFrameScript {
                 return false;
             }
             boolean docked = ui.getCurrentInteractionDialog() != null;
-            var core = activeCore();
+            var core = activeCore(CampaignState::getCore);
             if (core == null || core.getButtons() == null) {
                 return false;
             }
@@ -348,8 +349,9 @@ public final class ManageBar implements EveryFrameScript {
             if (tenants.isEmpty()) {
                 return false;
             }
-            float width = Math.min(core.computePanelWidth(true), oOOoOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO.MAX_INTEL_WIDTH);
-            float height = Math.min(core.computePanelHeight(true), oOOoOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO.MAX_INTEL_HEIGHT);
+            // The size limits are static fields, read through the instance so their class is never named.
+            float width = Math.min(core.computePanelWidth(true), core.MAX_INTEL_WIDTH);
+            float height = Math.min(core.computePanelHeight(true), core.MAX_INTEL_HEIGHT);
             ManageShell shell = new ManageShell(tenants, width, height);
             core.showPanelAsDialog(button, shell, true, false);
             if (core.getCurrentTab() != shell) {
@@ -395,7 +397,7 @@ public final class ManageBar implements EveryFrameScript {
 
     private void hideOwnButton() {
         try {
-            var core = activeCore();
+            var core = activeCore(CampaignState::getCore);
             ButtonAPI button = core == null || core.getButtons() == null ? null : core.getButtons().getButton(BUTTON_ID);
             if (button != null) {
                 button.setOpacity(0f);

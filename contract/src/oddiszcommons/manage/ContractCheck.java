@@ -183,14 +183,23 @@ public final class ContractCheck {
         check(ManageJoin.intelClass() == ManageIntel.class, "the intel fallback is there");
     }
 
-    /** The classes built on the game's own screen classes load against this game version. */
+    /**
+     * The classes built on the game's own screen classes load against this game version. The hidden classes are
+     * found the way ManageBar reaches them (from CampaignState.getCore()), not by name, as their names change with
+     * every game hotfix.
+     */
     private static void linksAgainstTheGame() throws Throwable {
+        Class<?> state = Class.forName("com.fs.starfarer.campaign.CampaignState");
+        Class<?> core = state.getMethod("getCore").getReturnType();
         Class<?> shell = Class.forName(ManageShell.class.getName(), false, ContractCheck.class.getClassLoader());
-        check(shell.getSuperclass().getName().equals("com.fs.starfarer.ui.interfacenew"),
-                "the screen is one of the game's own panels");
+        check(shell.getSuperclass() == core.getMethod("getCurrentTab").getReturnType(),
+                "the screen is the kind of panel the core screen shows as a tab");
         check(Class.forName("com.fs.starfarer.ui.newui.b").isAssignableFrom(shell),
                 "the screen hears when its tab closes");
-        Class<?> bar = Class.forName("com.fs.starfarer.ui.newui.returnsuper");
+        Class<?> bar = core.getMethod("getButtons").getReturnType();
+        check(com.fs.starfarer.api.ui.UIPanelAPI.class.isAssignableFrom(bar), "the bottom bar is a UIPanelAPI");
+        check(bar.getField("BUTTON_WIDTH") != null && bar.getField("BUTTON_PAD") != null,
+                "the bottom bar still has its button size");
         Method addButton = null;
         for (Method m : bar.getMethods()) {
             if (m.getName().equals("addButton") && m.getParameterCount() == 4) {
@@ -199,8 +208,6 @@ public final class ContractCheck {
         }
         check(addButton != null && addButton.getParameterTypes()[3].getName().equals("com.fs.starfarer.ui.U"),
                 "the bottom bar still takes a button with a click listener");
-        // 0.98.5a-RC8: the core screen is ui.newui.oOOo followed by O's, 256 letters in all.
-        Class<?> core = Class.forName("com.fs.starfarer.ui.newui." + "oOOo" + "O".repeat(252));
         boolean showPanel = false;
         for (Method m : core.getMethods()) {
             showPanel |= m.getName().equals("showPanelAsDialog") && m.getParameterCount() == 4
@@ -210,14 +217,19 @@ public final class ContractCheck {
         check(core.getField("MAX_INTEL_WIDTH") != null && core.getMethod("getButtons") != null
                 && core.getMethod("getCurrentTab") != null && core.getMethod("dismiss", int.class) != null,
                 "the core screen still has its size limits, bar, current tab and close");
-        check(Class.forName("com.fs.starfarer.campaign.CampaignState").getMethod("getCore") != null,
-                "the campaign still hands out its core screen");
+        check(Modifier.isStatic(core.getField("MAX_INTEL_WIDTH").getModifiers())
+                && Modifier.isStatic(core.getField("MAX_INTEL_HEIGHT").getModifiers()),
+                "the core screen's size limits are still static");
         Class<?> button = bar.getMethod("getButton", Object.class).getReturnType();
         check(com.fs.starfarer.api.ui.ButtonAPI.class.isAssignableFrom(button)
                 && button.getMethod("getFlashFader") != null,
                 "the bar's buttons are ButtonAPI and still have their flash fader");
-        check(Class.forName("com.fs.starfarer.campaign.CampaignState").getMethod("getEncounterDialog")
-                .getReturnType().getMethod("getCoreUI").getReturnType() == core,
+        Method buttons = bar.getMethod("getButtons");
+        check(java.util.Map.class.isAssignableFrom(buttons.getReturnType())
+                && buttons.getGenericReturnType() instanceof java.lang.reflect.ParameterizedType
+                && ((java.lang.reflect.ParameterizedType) buttons.getGenericReturnType()).getActualTypeArguments()[1] == button,
+                "the bar still lists its buttons by id");
+        check(state.getMethod("getEncounterDialog").getReturnType().getMethod("getCoreUI").getReturnType() == core,
                 "while docked, the encounter dialog still hands out the same kind of core screen");
     }
 
