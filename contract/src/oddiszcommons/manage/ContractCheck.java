@@ -194,8 +194,13 @@ public final class ContractCheck {
         Class<?> shell = Class.forName(ManageShell.class.getName(), false, ContractCheck.class.getClassLoader());
         check(shell.getSuperclass() == core.getMethod("getCurrentTab").getReturnType(),
                 "the screen is the kind of panel the core screen shows as a tab");
-        check(Class.forName("com.fs.starfarer.ui.newui.b").isAssignableFrom(shell),
-                "the screen hears when its tab closes");
+        // The tab-closed hook is found by its shape (a game interface whose only method is tabClosed), not by name.
+        boolean hook = false;
+        for (Class<?> i : shell.getInterfaces()) {
+            hook |= i.getName().startsWith("com.fs.starfarer.ui.") && i.getMethods().length == 1
+                    && i.getMethods()[0].getName().equals("tabClosed");
+        }
+        check(hook, "the screen hears when its tab closes");
         Class<?> bar = core.getMethod("getButtons").getReturnType();
         check(com.fs.starfarer.api.ui.UIPanelAPI.class.isAssignableFrom(bar), "the bottom bar is a UIPanelAPI");
         check(bar.getField("BUTTON_WIDTH") != null && bar.getField("BUTTON_PAD") != null,

@@ -1,3 +1,6 @@
+Version 1.1.3 (2026-12-08)
+- Fixed for the Starsector 0.98.5a RC10 hotfix: the Manage button works again
+
 Version 1.1.2 (2026-12-08)
 - The Achievements - Renewed loading screen tip points at the list's Show exact conditions button instead of a LunaLib setting that no longer exists.
 
