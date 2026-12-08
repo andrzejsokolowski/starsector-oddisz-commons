@@ -9,7 +9,7 @@
 		{"mod":"landlordsector", "tip":"[Landlordsector] - Look for Browse real estate at any market of size 3 or more. Homes on your own colonies cost half."},
 		{"mod":"missions_renewed", "tip":"[Missions - Renewed] - Missing a contract deadline charges the penalty even if you can't pay it. Check the deadline before you sign."},
 		{"mod":"ngp_renewed", "tip":"[New Game Plus - Renewed] - Career points are never used up. Every new game, you can spend all of them again at Legacy Station. Goods you buy there wait in its delivery bay."},
-		{"mod":"achievements_renewed", "tip":"[Achievements - Renewed] - If a hint isn't enough, turn on \"Show how to get achievements\" in the LunaLib settings."},
+		{"mod":"achievements_renewed", "tip":"[Achievements - Renewed] - If a hint isn't enough, press Show exact conditions at the bottom of the list."},
 		{"mod":"esr_oddisz", "tip":"[Extra System Reloaded] - Hull quality multiplies every Extra Systems upgrade on a ship. Raise it at a market with Heavy Industry or Orbital Works."},
 		{"mod":"esr_oddisz", "tip":"[Extra System Reloaded] - Upgrades bought on the same visit can be undone for a full refund."},
 		{"mod":"weapon_designer", "tip":"[Weapon Designer] - Editing a design changes every copy of that weapon you've already built."},
