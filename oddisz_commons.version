@@ -6,8 +6,8 @@
 	"modVersion": {
 		"major":1,
 		"minor":1,
-		"patch":3
+		"patch":4
 	},
-	"starsectorVersion":"0.98.5a-RC4",
+	"starsectorVersion":"0.98.5a-RC10",
 	"directDownloadURL":"https://github.com/andrzejsokolowski/starsector-oddisz-commons/releases/latest/download/OddiszCommons.zip"
 }
