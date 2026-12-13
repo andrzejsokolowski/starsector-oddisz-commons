@@ -4,6 +4,7 @@ import com.fs.starfarer.api.BaseModPlugin;
 
 import oddiszcommons.manage.ManageBar;
 import oddiszcommons.manage.ManageJoin;
+import oddiszcommons.savedelete.CampaignHook;
 import oddiszcommons.tips.Tips;
 
 public class OddiszCommonsModPlugin extends BaseModPlugin {
@@ -18,6 +19,7 @@ public class OddiszCommonsModPlugin extends BaseModPlugin {
         // 1.0.2: the parts that need no game class names first, so a game update that breaks the bar code
         // still hands the pages to another mod's button or puts them in the intel screen.
         ManageJoin.onGameLoad();
+        CampaignHook.onGameLoad();
         try {
             ManageBar.onGameLoad();
         } catch (Throwable t) {

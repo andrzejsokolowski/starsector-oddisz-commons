@@ -117,6 +117,14 @@ Another mod can add its own tips by shipping a file at the same path. `freq` is 
 the same as every base game tip). The very first loading screen of a launch comes before mod code
 runs, so these tips show from the main menu on.
 
+## Deleting saves without typing DELETE
+
+With LunaLib installed, OddiszCommons has one setting in LunaLib's Mod Settings: **Disable save
+deletion confirmation** (off by default). When it is on, Delete in the save list (Load Game on the
+main menu, Load Game and Save As in the campaign) deletes the save at once. The game's popup that asks
+you to type DELETE no longer appears. Other popups, such as the one before overwriting a save, still
+appear. LunaLib is optional: without it the setting is off.
+
 ## Build
 
 `./gradlew releaseZip` compiles against the game (`gradle.properties` names the game folder), runs the

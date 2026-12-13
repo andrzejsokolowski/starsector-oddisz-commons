@@ -3,19 +3,23 @@
 These instructions apply to this repository, including when it is opened without the parent mod workspace.
 The workspace `AGENTS.md` one folder up still governs releases, packaging, Git identity and communication.
 
-## Notion
+## Venolio
 
-Tasks, history and test lists: the **OddiszCommons board** in Andrzej's Notion, under **Starsector mods**
-(`collection://1e31cca2-e672-4c4e-8ec8-04a20d76ddd3`). Ticket ids start with ODC. Read the board with
-`notion-query-data-sources` mode `view` on `view://41320ca7-5d20-8197-b4ad-000c2d09e9b4`.
-Working rules and game API notes: **Claude Information** (`collection://7bf9b1d6-b9e5-4b62-87f1-757bbaa51919`),
-starting with "Start here: working on Starsector mods through Notion". The page "Shared Manage button" there
-describes the agreement with the other Manage button mods. Update the board during the work.
+Tasks, history and test lists: the **OddiszCommons board** in the author's Venolio app (space Local
+files, page Starsector mods), database `23e7ab46-bdf1-4f57-902f-bad87a019fbb`. Ticket ids start with
+ODC. Working rules and game API notes: **Claude Information** (database
+`403b0ef6-5c01-4432-a3d3-5e6384ec98c2`), starting with "Start here: working on Starsector mods
+through Venolio". The page "Shared Manage button" there describes the agreement with the other
+Manage button mods. Update the board during the work. Venolio shows no ticket numbers yet, so find a
+ticket by its title. Read the board with `query_database` on the database id above, and open a
+ticket with `fetch` or `get_page`. Notion is no longer used (since 2026-12-08). The Venolio tools
+(`mcp__venolio__*`) are deferred: load them with ToolSearch first.
 
 ## What it is
 
 A library mod (id `oddisz_commons`, package `oddiszcommons`, staging folder `OddiszCommons`) for parts
-Andrzej's mods share. Plain Java 17, no Kotlin, no LunaLib. Andrzej chose the name on 2026-11-09 (ODC-1).
+Oddisz's mods share. Plain Java 17, no Kotlin. LunaLib is optional (since 1.2.0, one setting): only
+`savedelete.LunaBridge` names it, and only when LunaLib is enabled. The author chose the name on 2026-11-09 (ODC-1).
 Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, `ManagePage`) stable.
 
 ## Build
@@ -49,6 +53,27 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
   `[Mod name] - ` tag. No ads, no "Oddisz's". Ask before adding new ones.
 - `checkTips` runs `contract/src/oddiszcommons/tips/TipsCheck`: real mod ids from the workspace,
   the tag, plain ASCII, the filter, and that the picker field still exists.
+
+## Save deletion setting
+
+- 1.2.0 (ODC ticket "LunaLib setting: skip the "type DELETE" save deletion confirmation"). LunaLib setting
+  `odc_skipSaveDeleteConfirm` "Disable save deletion confirmation", off by default (`data/config/LunaSettings.csv`,
+  icon `graphics/icons/oddisz_commons_icon.png` in `LunaSettingsConfig.json`). The author's request (2026-12-13): it
+  removes only the "type DELETE" popup. Other confirmations (overwrite a save, exit without saving) stay.
+- The game: the save list `campaign.save.LoadGameDialog` (real name) sits straight on the screen panel of
+  `TitleScreenState` and `CampaignState`. Its Delete button opens `campaign.save.K` as the list's child. The same class
+  K also asks before an overwrite and saves to a new slot, so `DeletePopup` recognises delete mode by its title label
+  "Delete saved game". K's Delete button stays off until DELETE is typed (game setting
+  `requireTypingDeleteToDeleteSave`): `DeletePopup` switches it on, calls `makeOptionInstant(0)` (never drawn) and
+  `actionPerformed(null, button)`. The list then deletes the save as after a typed DELETE.
+- Per frame: `TitleHook` (an EveryFrameCombatPlugin under "plugins" in `data/config/settings.json`, ticked by the
+  battle behind the main menu, after the menus update) and `CampaignHook` (transient script, runs while paused: the
+  campaign engine advances while the save list is open). `SaveDelete` reads the setting once and again when LunaLib
+  reports a change. Any error turns it off for the session (logged).
+- Hidden name: `campaign.save.K` (RC10). `checkSaveDelete` (contract/src/oddiszcommons/savedelete/SaveDeleteCheck)
+  fails when a hotfix renames it or gives the name to another class: then change the import in `DeletePopup`.
+- Tested in the test game on 2026-12-13 (RC10): campaign Load Game, main menu Load Game, Save As to a new slot (still
+  asks), without LunaLib (vanilla popup).
 
 ## The Manage button
 

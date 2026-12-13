@@ -1,0 +1,8 @@
+{
+	# Merged into the game's "plugins" map. Every EveryFrameCombatPlugin listed here runs in every combat
+	# engine, including the one the title screen runs behind the main menu. That is the only code that
+	# runs every frame there, so the save deletion setting uses it for the title screen's save list.
+	"plugins": {
+		"oddiszCommonsSaveDeleteTitleHook": "oddiszcommons.savedelete.TitleHook",
+	},
+}

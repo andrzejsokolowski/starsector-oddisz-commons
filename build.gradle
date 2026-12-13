@@ -31,9 +31,12 @@ repositories {
 
 // Starsector core (obfuscated game classes + bundled libs: lwjgl, json, log4j, ...)
 def gameJars = fileTree(dir: "${starsectorPath}/starsector-core", include: '*.jar')
+// LunaLib is optional at run time: only savedelete.LunaBridge names it, and only when LunaLib is enabled.
+def lunaLib = fileTree(dir: "${starsectorPath}/mods", include: 'LunaLib*/jars/LunaLib.jar')
 
 dependencies {
     compileOnly gameJars
+    compileOnly lunaLib
     testpageCompileOnly gameJars
     testpageCompileOnly files(sourceSets.main.output)
     contractImplementation gameJars
@@ -97,6 +100,15 @@ tasks.register('checkTips', JavaExec) {
     dependsOn tasks.named('contractClasses')
     classpath = sourceSets.contract.runtimeClasspath
     mainClass = 'oddiszcommons.tips.TipsCheck'
+    executable = "${starsectorPath}/jre/bin/java.exe"
+    jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-XX:-BytecodeVerificationRemote', '-XX:-BytecodeVerificationLocal'
+}
+
+/** The save deletion popup class is still the one DeletePopup names, with the title and button it looks for. */
+tasks.register('checkSaveDelete', JavaExec) {
+    dependsOn tasks.named('contractClasses')
+    classpath = sourceSets.contract.runtimeClasspath
+    mainClass = 'oddiszcommons.savedelete.SaveDeleteCheck'
     executable = "${starsectorPath}/jre/bin/java.exe"
     jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-XX:-BytecodeVerificationRemote', '-XX:-BytecodeVerificationLocal'
 }
@@ -166,14 +178,15 @@ tasks.register('checkReleaseFiles') {
 
 tasks.named('check') {
     dependsOn tasks.named('checkNoForbiddenApis'), tasks.named('checkContract'), tasks.named('checkLedger'),
-            tasks.named('checkTips'), tasks.named('checkVersionMetadata'), tasks.named('checkReleaseFiles')
+            tasks.named('checkTips'), tasks.named('checkSaveDelete'), tasks.named('checkVersionMetadata'),
+            tasks.named('checkReleaseFiles')
 }
 
 // Only what the game loads.
 def releaseFiles = copySpec {
     from(projectDir) {
         include 'mod_info.json', 'oddisz_commons.version', 'icon.png'
-        include 'data/**', 'jars/OddiszCommons.jar'
+        include 'data/**', 'graphics/**', 'jars/OddiszCommons.jar'
     }
 }
 

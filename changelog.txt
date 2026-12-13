@@ -1,3 +1,6 @@
+Version 1.2.0 (2026-12-13)
+- New LunaLib setting "Disable save deletion confirmation" (off by default, LunaLib optional): when on, Delete in the save list deletes the save at once, without the popup that asks you to type DELETE
+
 Version 1.1.4 (2026-12-10)
 - Now lists Starsector 0.98.5a-RC10 as its game version
 
