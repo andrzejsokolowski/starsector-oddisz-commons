@@ -86,7 +86,8 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
   `FurnitureItemPlugin` is every piece's item plugin: right-click stores it, the tooltip lists every place.
 - Each mod owns its pieces (items, icons, rows in furniture.csv) and keeps its own record of what is placed:
   placing calls `take`, taking out calls `store`. From Zero 0.9.0 is the first user (30 cabin pieces).
-  Landlordsector still has its own furniture storage and item plugin; moving it here is that mod's own work.
+  Landlordsector 2.9.0 moved its 21 pieces onto it (its own item plugin is gone; `HomeFurniture` registers
+  "In a home"), so one storage serves homes and the captain's cabin.
 - `checkFurniture` (contract/src/oddiszcommons/furniture/FurnitureCheck) reads rows as the game gives them,
   JSON nulls included.
 
