@@ -125,6 +125,31 @@ main menu, Load Game and Save As in the campaign) deletes the save at once. The 
 you to type DELETE no longer appears. Other popups, such as the one before overwriting a save, still
 appear. LunaLib is optional: without it the setting is off.
 
+## Shared furniture
+
+One furniture storage for every mod that has furniture (since 1.3.0; From Zero's captain's cabin is the
+first). Right-clicking a piece in the cargo puts it in the storage; a mod's own screen places it from
+there. The piece's tooltip lists what it does in each place a mod has.
+
+A piece is a special item with the plugin `oddiszcommons.furniture.FurnitureItemPlugin`, listed in the
+mod's own `data/config/oddisz_commons/furniture.csv` (merged across mods):
+
+```
+id,kind,picture
+mymod_lamp,light,
+```
+
+`kind` groups pieces (bed, wall, light...); `picture` is the sprite a place draws, the item's icon when
+blank. A mod with a place for furniture registers it once, so tooltips say what pieces do there, and
+moves pieces with `Furniture.take(id)` and `Furniture.store(id, 1)`:
+
+```java
+Furniture.addPlace("mymod_home", (id, tooltip, pad) -> {
+    // write what the piece does in this place; return false when it does nothing here
+    return false;
+});
+```
+
 ## Build
 
 `./gradlew releaseZip` compiles against the game (`gradle.properties` names the game folder), runs the

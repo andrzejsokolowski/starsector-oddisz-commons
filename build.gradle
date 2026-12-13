@@ -113,6 +113,14 @@ tasks.register('checkSaveDelete', JavaExec) {
     jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-XX:-BytecodeVerificationRemote', '-XX:-BytecodeVerificationLocal'
 }
 
+/** 1.3.0: the shared furniture list's file and reading. */
+tasks.register('checkFurniture', JavaExec) {
+    dependsOn tasks.named('contractClasses')
+    classpath = sourceSets.contract.runtimeClasspath
+    mainClass = 'oddiszcommons.furniture.FurnitureCheck'
+    executable = "${starsectorPath}/jre/bin/java.exe"
+}
+
 /** mod_info.json, the .version file and the Version Checker registration must agree. */
 tasks.register('checkVersionMetadata') {
     doLast {
@@ -178,7 +186,8 @@ tasks.register('checkReleaseFiles') {
 
 tasks.named('check') {
     dependsOn tasks.named('checkNoForbiddenApis'), tasks.named('checkContract'), tasks.named('checkLedger'),
-            tasks.named('checkTips'), tasks.named('checkSaveDelete'), tasks.named('checkVersionMetadata'),
+            tasks.named('checkTips'), tasks.named('checkSaveDelete'), tasks.named('checkFurniture'),
+            tasks.named('checkVersionMetadata'),
             tasks.named('checkReleaseFiles')
 }
 

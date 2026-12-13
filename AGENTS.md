@@ -75,6 +75,21 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
 - Tested in the test game on 2026-12-13 (RC10): campaign Load Game, main menu Load Game, Save As to a new slot (still
   asks), without LunaLib (vanilla popup).
 
+## Shared furniture
+
+- 1.3.0 (ODC ticket "Shared furniture: one storage and item type for every mod", From Zero FZ-47 / FZ-48, the
+  author 2026-12-13: "my own unified furniture stuff ... the art to be like extendable with all of my other mods").
+  `oddiszcommons.furniture.Furniture`: the piece list from `data/config/oddisz_commons/furniture.csv` (merged across
+  mods, columns id, kind, picture; this mod ships only the header), the storage (sector persistent data
+  `oddisz_furniture`, a plain HashMap id to count so the save holds no class of this mod), and places
+  (`addPlace(key, Place)`: each mod writes what a piece does there into the item tooltip).
+  `FurnitureItemPlugin` is every piece's item plugin: right-click stores it, the tooltip lists every place.
+- Each mod owns its pieces (items, icons, rows in furniture.csv) and keeps its own record of what is placed:
+  placing calls `take`, taking out calls `store`. From Zero 0.9.0 is the first user (30 cabin pieces).
+  Landlordsector still has its own furniture storage and item plugin; moving it here is that mod's own work.
+- `checkFurniture` (contract/src/oddiszcommons/furniture/FurnitureCheck) reads rows as the game gives them,
+  JSON nulls included.
+
 ## The Manage button
 
 - `ManageBar` is the script and the agreement's entry point. Sector memory `$mgmt_bar` holds

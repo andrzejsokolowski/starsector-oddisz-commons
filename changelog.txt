@@ -1,3 +1,6 @@
+Version 1.3.0 (2026-12-13)
+- Shared furniture: one furniture storage for every mod that has furniture (From Zero's captain's cabin is the first). Right-click a piece in your cargo to put it in the storage; its tooltip lists what it does in each place.
+
 Version 1.2.0 (2026-12-13)
 - New LunaLib setting "Disable save deletion confirmation" (off by default, LunaLib optional): when on, Delete in the save list deletes the save at once, without the popup that asks you to type DELETE
 

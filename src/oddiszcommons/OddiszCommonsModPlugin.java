@@ -2,6 +2,7 @@ package oddiszcommons;
 
 import com.fs.starfarer.api.BaseModPlugin;
 
+import oddiszcommons.furniture.Furniture;
 import oddiszcommons.manage.ManageBar;
 import oddiszcommons.manage.ManageJoin;
 import oddiszcommons.savedelete.CampaignHook;
@@ -12,6 +13,7 @@ public class OddiszCommonsModPlugin extends BaseModPlugin {
     @Override
     public void onApplicationLoad() {
         Tips.load();
+        Furniture.load();
     }
 
     @Override
