@@ -25,6 +25,17 @@ final class ManageScreen {
     private static final float FLASH_EVERY = 0.6f;
     private static final String TAB_PREFIX = "oddisz_commons_tab:";
     private static final String CLOSE_ID = "oddisz_commons_close";
+    /** 1.4.0: the Music button and the list it opens; a pick of the game's own music. */
+    private static final String MUSIC_ID = "oddisz_commons_music";
+    private static final String GAME_MUSIC = "oddisz_commons_music_game";
+    private static final float MUSIC_W = 260f;
+    private static final float LIST_W = 300f;
+    private static final float ROW_H = 24f;
+    private ButtonAPI musicButton;
+    private CustomPanelAPI musicList;
+    /** A pick from the list, handled on the next frame (not while the list's own click is running). */
+    private Object musicPick;
+    private boolean musicToggle;
 
     /** The tab the player last looked at, so the screen reopens on it. */
     private static String lastTab;
@@ -51,6 +62,8 @@ final class ManageScreen {
         this.height = height;
         this.root = Global.getSettings().createCustom(width, height, new Plugin());
         buildTabs();
+        // 1.4.0: the picked music plays while the screen is open.
+        ManageMusic.opened();
     }
 
     static void forgetLastTab() {
@@ -82,7 +95,107 @@ final class ManageScreen {
                     Alignment.MID, CutStyle.TOP, 100f, TAB_HEIGHT, 0f);
             close.getPosition().inTL(width - 100f, 2f);
         }
+        // 1.4.0 (the author: "let me pick from the music we have available"): the Music button, right of the tabs.
+        musicButton = row.addButton("Music: " + ManageMusic.chosenName(), MUSIC_ID, Misc.getBasePlayerColor(),
+                Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TOP, MUSIC_W, TAB_HEIGHT, 0f);
+        musicButton.getPosition().inTL(musicX(), 2f);
+        row.addTooltipToPrevious(new TooltipMakerAPI.TooltipCreator() {
+            @Override
+            public boolean isTooltipExpandable(Object tooltipParam) {
+                return false;
+            }
+
+            @Override
+            public float getTooltipWidth(Object tooltipParam) {
+                return 320f;
+            }
+
+            @Override
+            public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+                tooltip.addPara("The music that plays while this screen is open. Click to pick another; the pick holds"
+                        + " for every game.", 0f);
+            }
+        }, TooltipMakerAPI.TooltipLocation.BELOW);
         root.addUIElement(row).inTL(0f, 0f);
+    }
+
+    private float musicX() {
+        return width - MUSIC_W - (onClose != null ? 106f : 0f);
+    }
+
+    /** Opens the list of music under the button, or closes it. */
+    private void toggleMusicList() {
+        if (musicList != null) {
+            root.removeComponent(musicList);
+            musicList = null;
+            return;
+        }
+        List<ManageMusic.Track> tracks = ManageMusic.tracks();
+        float contentH = (tracks.size() + 1) * (ROW_H + 2f) + 2f;
+        float listH = Math.min(contentH, height - CONTENT_TOP - 20f);
+        // A scrolling list as the game builds them: the scroller and the content both made from one container.
+        // A solid dark backing with a thin frame, so the page under the list does not show through its rows.
+        CustomPanelAPI container = root.createCustomPanel(LIST_W, listH, new BaseCustomUIPanelPlugin() {
+            private com.fs.starfarer.api.ui.PositionAPI pos;
+
+            @Override
+            public void positionChanged(com.fs.starfarer.api.ui.PositionAPI position) {
+                pos = position;
+            }
+
+            @Override
+            public void renderBelow(float alphaMult) {
+                if (pos == null) return;
+                float x = pos.getX();
+                float y = pos.getY();
+                float w = pos.getWidth();
+                float h = pos.getHeight();
+                org.lwjgl.opengl.GL11.glPushAttrib(org.lwjgl.opengl.GL11.GL_ENABLE_BIT | org.lwjgl.opengl.GL11.GL_CURRENT_BIT);
+                org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+                org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_BLEND);
+                org.lwjgl.opengl.GL11.glBlendFunc(org.lwjgl.opengl.GL11.GL_SRC_ALPHA,
+                        org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA);
+                org.lwjgl.opengl.GL11.glColor4f(0f, 0f, 0f, 0.96f * alphaMult);
+                org.lwjgl.opengl.GL11.glBegin(org.lwjgl.opengl.GL11.GL_QUADS);
+                org.lwjgl.opengl.GL11.glVertex2f(x - 4f, y - 4f);
+                org.lwjgl.opengl.GL11.glVertex2f(x + w + 4f, y - 4f);
+                org.lwjgl.opengl.GL11.glVertex2f(x + w + 4f, y + h + 4f);
+                org.lwjgl.opengl.GL11.glVertex2f(x - 4f, y + h + 4f);
+                org.lwjgl.opengl.GL11.glEnd();
+                java.awt.Color c = Misc.getDarkPlayerColor();
+                org.lwjgl.opengl.GL11.glColor4f(c.getRed() / 255f, c.getGreen() / 255f, c.getBlue() / 255f, alphaMult);
+                org.lwjgl.opengl.GL11.glBegin(org.lwjgl.opengl.GL11.GL_LINE_LOOP);
+                org.lwjgl.opengl.GL11.glVertex2f(x - 4f, y - 4f);
+                org.lwjgl.opengl.GL11.glVertex2f(x + w + 4f, y - 4f);
+                org.lwjgl.opengl.GL11.glVertex2f(x + w + 4f, y + h + 4f);
+                org.lwjgl.opengl.GL11.glVertex2f(x - 4f, y + h + 4f);
+                org.lwjgl.opengl.GL11.glEnd();
+                org.lwjgl.opengl.GL11.glPopAttrib();
+            }
+        });
+        TooltipMakerAPI scroller = container.createUIElement(LIST_W, listH, true);
+        CustomPanelAPI list = container.createCustomPanel(LIST_W, contentH, new BaseCustomUIPanelPlugin() {
+            @Override
+            public void buttonPressed(Object buttonId) {
+                musicPick = buttonId;
+            }
+        });
+        TooltipMakerAPI el = list.createUIElement(LIST_W, contentH, false);
+        String chosen = ManageMusic.chosen();
+        ButtonAPI own = el.addAreaCheckbox("Game's own", GAME_MUSIC, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
+                Misc.getBrightPlayerColor(), LIST_W - 4f, ROW_H, 2f);
+        own.setChecked(chosen == null);
+        for (ManageMusic.Track tr : tracks) {
+            ButtonAPI b = el.addAreaCheckbox(tr.name, tr.id, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
+                    Misc.getBrightPlayerColor(), LIST_W - 4f, ROW_H, 2f);
+            b.setChecked(tr.id.equals(chosen));
+        }
+        list.addUIElement(el).inTL(0f, 0f);
+        scroller.addCustom(list, 0f);
+        scroller.setHeightSoFar(contentH);
+        container.addUIElement(scroller).inTL(0f, 0f);
+        root.addComponent(container).inTL(musicX() + MUSIC_W - LIST_W, CONTENT_TOP);
+        musicList = container;
     }
 
     /** Opens the requested tab, or the last one the player used, or the first. */
@@ -140,6 +253,12 @@ final class ManageScreen {
     void closed() {
         dropContent();
         selected = null;
+        if (musicList != null) {
+            root.removeComponent(musicList);
+            musicList = null;
+        }
+        // 1.4.0: the game's own music comes back.
+        ManageMusic.closed();
     }
 
     private void dropContent() {
@@ -160,6 +279,10 @@ final class ManageScreen {
                 onClose.run();
                 return;
             }
+            if (MUSIC_ID.equals(buttonId)) {
+                musicToggle = true;
+                return;
+            }
             if (buttonId instanceof String && ((String) buttonId).startsWith(TAB_PREFIX)) {
                 select(((String) buttonId).substring(TAB_PREFIX.length()));
             }
@@ -167,6 +290,22 @@ final class ManageScreen {
 
         @Override
         public void advance(float amount) {
+            // 1.4.0: the Music button and a pick from its list, one frame after the click.
+            if (musicToggle) {
+                musicToggle = false;
+                musicButton.setChecked(false);
+                toggleMusicList();
+            }
+            if (musicPick != null) {
+                Object pick = musicPick;
+                musicPick = null;
+                ManageMusic.choose(GAME_MUSIC.equals(pick) ? null : String.valueOf(pick), true);
+                musicButton.setText("Music: " + ManageMusic.chosenName());
+                if (musicList != null) {
+                    root.removeComponent(musicList);
+                    musicList = null;
+                }
+            }
             String queued = ManageQueue.take();
             if (queued != null) {
                 select(queued);

@@ -137,3 +137,13 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
   under the added button.
 - Project Arondight, Captain's Quarters and Liminal (Mamick, GPL 3) carry the other side. This code is
   written from scratch to match the agreement. Their source is not in this repository and must not be.
+
+## Manage screen music
+
+- 1.4.0 (ODC ticket "Pick the music on the Manage screen", the author 2026-12-15: "let me pick from the music we have
+  available"). `ManageMusic`: every music set in the merged data/config/sounds.json ("music" keys, not music_none) by a
+  readable name, or the game's own; the pick in saves/common `oddisz_commons/manage_music`, so it holds for every game.
+  `ManageScreen` plays it when it opens (`playCustomMusic(1, 1, id, true)`) and stops it when it closes
+  (`playCustomMusic(1, 1, null)`), so the game's own music comes back. The Music button sits right of the tabs; its list
+  is a scroller over a solid dark backing (drawn in `renderBelow`), and a pick is handled on the next frame.
+- The test harness runs games with the sound off: the music itself is not heard there.

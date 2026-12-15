@@ -1,3 +1,6 @@
+Version 1.4.0 (2026-12-15)
+- Pick the music on the Manage screen: the Music button at the top right lists every music track of the game and your mods, or the game's own. The pick plays while the screen is open and holds for every game.
+
 Version 1.3.0 (2026-12-13)
 - Shared furniture: one furniture storage for every mod that has furniture (From Zero's captain's cabin is the first). Right-click a piece in your cargo to put it in the storage; its tooltip lists what it does in each place.
 
