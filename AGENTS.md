@@ -147,3 +147,12 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
   (`playCustomMusic(1, 1, null)`), so the game's own music comes back. The Music button sits right of the tabs; its list
   is a scroller over a solid dark backing (drawn in `renderBelow`), and a pick is handled on the next frame.
 - The test harness runs games with the sound off: the music itself is not heard there.
+- 1.4.1 (same ticket, Changes 2026-12-16, the author: "putting your cursor on a tooltip makes the music picker behind"):
+  pages kept working under the open list. From Zero's and Landlordsector's `Canvas` read the mouse themselves
+  (`Mouse.getX`, `isButtonDown`) and raise their own tooltip panel with `bringComponentToTop`, which the game repeats
+  for every parent, so the whole page rose over the list; a click on a row also reached the page's button under it.
+  Blocking mouse events does not help such pages. Now `toggleMusicList` takes the page off the screen (`frozen`) while
+  the list is open and the screen's plugin draws it in `renderBelow` (`UIComponentAPI.render`; a removed panel keeps
+  its last position). Off the screen a page gets no `advance` and no input. `thaw` puts it back once no mouse button is
+  held (else a held button reads as a new click there). `musicBlocker` covers the page area: a click outside the list
+  closes it. A tab switch or the screen closing clears `frozen` with the page.

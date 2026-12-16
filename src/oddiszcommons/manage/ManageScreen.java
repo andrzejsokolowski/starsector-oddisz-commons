@@ -5,9 +5,12 @@ import java.util.List;
 import java.util.Map;
 
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.BaseCustomUIPanelPlugin;
+import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
@@ -33,9 +36,20 @@ final class ManageScreen {
     private static final float ROW_H = 24f;
     private ButtonAPI musicButton;
     private CustomPanelAPI musicList;
+    /** 1.4.1: under the open list, over the page area: takes the mouse there, and a click outside the list closes it. */
+    private CustomPanelAPI musicBlocker;
+    /**
+     * 1.4.1: the page, taken off the screen while the music list is open and drawn as it was by the screen itself. Off the
+     * screen it gets no updates and no mouse, so nothing on it can open a tooltip, rise over the list or take a click.
+     */
+    private CustomPanelAPI frozen;
+    /** 1.4.1: the list closed; the page goes back once no mouse button is held. */
+    private boolean thawWanted;
     /** A pick from the list, handled on the next frame (not while the list's own click is running). */
     private Object musicPick;
     private boolean musicToggle;
+    /** 1.4.1: a click on the page outside the open list, handled on the next frame. */
+    private boolean musicClose;
 
     /** The tab the player last looked at, so the screen reopens on it. */
     private static String lastTab;
@@ -123,13 +137,73 @@ final class ManageScreen {
         return width - MUSIC_W - (onClose != null ? 106f : 0f);
     }
 
-    /** Opens the list of music under the button, or closes it. */
-    private void toggleMusicList() {
+    /** Closes the music list, if open. The page comes back from {@link Plugin#advance}. */
+    private void closeMusicList() {
         if (musicList != null) {
             root.removeComponent(musicList);
             musicList = null;
+        }
+        if (musicBlocker != null) {
+            root.removeComponent(musicBlocker);
+            musicBlocker = null;
+        }
+        thawWanted = frozen != null;
+    }
+
+    /**
+     * Puts the page back on the screen. Not while a mouse button is held: pages that read the mouse themselves (From Zero,
+     * Landlordsector) would take the button still held from a pick in the list for a new click on whatever is under it.
+     */
+    private void thaw() {
+        thawWanted = false;
+        if (frozen == null) return;
+        if (frozen == content) {
+            root.addComponent(frozen).inTL(0f, CONTENT_TOP);
+        }
+        frozen = null;
+    }
+
+    /** Opens the list of music under the button, or closes it. */
+    private void toggleMusicList() {
+        if (musicList != null) {
+            closeMusicList();
             return;
         }
+        // 1.4.1 (the author: "putting your cursor on a tooltip makes the music picker behind"): pages kept working under
+        // the list. Pages that read the mouse themselves (From Zero, Landlordsector) opened their tooltips under the cursor
+        // and raised them, and the game raises every parent with a raised panel, so the whole page went over the list; a
+        // click on a row reached the page's button under it too. Now the page leaves the screen while the list is open and
+        // the screen draws it as it was (Plugin.renderBelow): it gets no updates and no mouse until the list closes.
+        thawWanted = false;
+        if (frozen == null && content != null) {
+            root.removeComponent(content);
+            frozen = content;
+        }
+        // The blocker covers the page area: the mouse there goes nowhere, and a click outside the list closes it. A panel
+        // hands every event to every child wherever it is, so only the page area's are taken: the tabs and the Music
+        // button above it keep working. The list, added later, gets the mouse first.
+        CustomPanelAPI blocker = root.createCustomPanel(width, height - CONTENT_TOP, new BaseCustomUIPanelPlugin() {
+            private PositionAPI area;
+
+            @Override
+            public void positionChanged(PositionAPI position) {
+                area = position;
+            }
+
+            @Override
+            public void processInput(List<InputEventAPI> events) {
+                if (area == null) return;
+                for (InputEventAPI e : events) {
+                    if (e.isConsumed() || !e.isMouseEvent() || !area.containsEvent(e)) continue;
+                    if (e.isMouseDownEvent() && musicList != null && !musicList.getPosition().containsEvent(e)) {
+                        musicClose = true;
+                    }
+                    e.consume();
+                }
+            }
+        });
+        root.addComponent(blocker).inTL(0f, CONTENT_TOP);
+        musicBlocker = blocker;
         List<ManageMusic.Track> tracks = ManageMusic.tracks();
         float contentH = (tracks.size() + 1) * (ROW_H + 2f) + 2f;
         float listH = Math.min(contentH, height - CONTENT_TOP - 20f);
@@ -224,6 +298,8 @@ final class ManageScreen {
         if (next == null) {
             return;
         }
+        // 1.4.1: a new page under an open music list would sit above the list's blocker; the list closes instead.
+        closeMusicList();
         dropContent();
         try {
             content = next.build(width, height - CONTENT_TOP);
@@ -253,10 +329,7 @@ final class ManageScreen {
     void closed() {
         dropContent();
         selected = null;
-        if (musicList != null) {
-            root.removeComponent(musicList);
-            musicList = null;
-        }
+        closeMusicList();
         // 1.4.0: the game's own music comes back.
         ManageMusic.closed();
     }
@@ -266,12 +339,22 @@ final class ManageScreen {
             root.removeComponent(content);
             content = null;
         }
+        frozen = null;
+        thawWanted = false;
         if (selected != null) {
             selected.release();
         }
     }
 
     private final class Plugin extends BaseCustomUIPanelPlugin {
+
+        /** 1.4.1: the page while the music list is open, drawn under the tabs and the list. */
+        @Override
+        public void renderBelow(float alphaMult) {
+            if (frozen != null) {
+                frozen.render(alphaMult);
+            }
+        }
 
         @Override
         public void buttonPressed(Object buttonId) {
@@ -291,6 +374,13 @@ final class ManageScreen {
         @Override
         public void advance(float amount) {
             // 1.4.0: the Music button and a pick from its list, one frame after the click.
+            if (musicClose) {
+                musicClose = false;
+                closeMusicList();
+            }
+            if (thawWanted && !Mouse.isButtonDown(0) && !Mouse.isButtonDown(1)) {
+                thaw();
+            }
             if (musicToggle) {
                 musicToggle = false;
                 musicButton.setChecked(false);
@@ -301,10 +391,7 @@ final class ManageScreen {
                 musicPick = null;
                 ManageMusic.choose(GAME_MUSIC.equals(pick) ? null : String.valueOf(pick), true);
                 musicButton.setText("Music: " + ManageMusic.chosenName());
-                if (musicList != null) {
-                    root.removeComponent(musicList);
-                    musicList = null;
-                }
+                closeMusicList();
             }
             String queued = ManageQueue.take();
             if (queued != null) {
