@@ -1,3 +1,7 @@
+Version 1.5.0 (2026-12-16)
+- Music player on the Manage screen: Previous and Next buttons beside the Music button (Previous starts the track again after its first 3 seconds), and Shuffle, Autoplay and Repeat one at the top of the music list. Autoplay plays the next track when one ends; Repeat one plays the same track again. Shuffle plays every track once before any comes again. The modes hold for every game.
+- The music list opens at the track that is playing.
+
 Version 1.4.1 (2026-12-16)
 - Fixed: tooltips and panels of the page behind the open music list (such as From Zero's research cards) no longer show over the list, and a click in the list no longer reaches the page behind it. A click outside the list closes it.
 

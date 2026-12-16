@@ -156,3 +156,19 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
   its last position). Off the screen a page gets no `advance` and no input. `thaw` puts it back once no mouse button is
   held (else a held button reads as a new click there). `musicBlocker` covers the page area: a click outside the list
   closes it. A tab switch or the screen closing clears `frozen` with the page.
+- 1.5.0 (ODC ticket "Music player controls on the Manage screen", the author 2026-12-16: "shuffle, next/previous track,
+  autoplay or repeat playing only this one. Kinda like spotify"). `ManageMusic` is a small player; a track is one music
+  set. Tracks play with `playCustomMusic(1, 1, id, false)` (no game looping), and `ManageMusic.advance` (every frame from
+  the screen's plugin) sees the end: the game reports a playing track by its file as the mod wrote it
+  (`getCurrentMusicId`, "nothing" when none plays; `F`/`K` in starfarer_obf `String` package, `sound.H`), so `Track.files`
+  keeps each set's file names (as written and without folder). Once seen, a different id means the track ended: Repeat
+  one starts it again, Autoplay plays `next`. Not seen within 10 s (music off, the harness) = no auto-skip. A track that
+  ends without our help brings the game's own music back within 0.5 s (its music thread), so the next track crossfades it
+  out. Timers use `System.nanoTime` (frame times run slow in an unfocused window). Shuffle: a dealt order of every track,
+  each once per round, a new round never starts with the track just played. Previous after 3 s restarts the track.
+  Modes in saves/common `oddisz_commons/manage_music_player` (`shuffle=`, `repeat=one|autoplay`; defaults off, one).
+- UI: Previous and Next are the game's buttons (CutStyle.TOP) beside the Music button, icons drawn in `Plugin.render`;
+  Shuffle, Autoplay, Repeat one are area checkboxes in a header row of the list container (its plugin's `buttonPressed`
+  -> `musicControl`). `showMusic` keeps the button name, the checked row and the toggles in step; the list opens with
+  `ensureVisible` on the playing row. Tested in the harness (sound off): order, shuffle round, modes saved, Previous
+  restart, and a faked track end for Autoplay and Repeat one. Real track ends need a game with sound.
