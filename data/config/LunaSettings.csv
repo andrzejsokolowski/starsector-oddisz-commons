@@ -1,3 +1,6 @@
 fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
 odc_header_saves,Saves Header,Header,Saves,,,,,
 odc_skipSaveDeleteConfirm,Disable save deletion confirmation,Boolean,false,,"On: Delete in the save list deletes the save at once, with no popup and no typing DELETE. Off: the game asks you to type DELETE first, as in vanilla.",,,
+odc_header_music,Music Header,Header,Music,,,,,
+odc_musicNextKey,Next track key,Keycode,0,,"Plays the next track of the playlist that plays, on any screen. The playlists are on the Music tab of the Manage screen.",,,
+odc_musicPrevKey,Previous track key,Keycode,0,,"Plays the previous track; after the first 3 seconds of a track it starts that track again.",,,

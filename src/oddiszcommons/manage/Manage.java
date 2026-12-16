@@ -38,6 +38,14 @@ public final class Manage {
     private Manage() {
     }
 
+    /**
+     * 1.6.0: true while OddiszCommons' own Manage screen is open (not when another mod's Manage button shows the pages).
+     * The music player treats it as one of the screens.
+     */
+    public static boolean isScreenOpen() {
+        return ManageScreen.isOpen();
+    }
+
     /** Adds a page in the player's own interface colour. Returns false when the page was not added. */
     public static boolean addPage(String modId, String tabName, ManagePage page) {
         return addPage(modId, tabName, null, page);

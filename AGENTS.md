@@ -138,37 +138,45 @@ Other mods depend on it, so keep the public API (`oddiszcommons.manage.Manage`, 
 - Project Arondight, Captain's Quarters and Liminal (Mamick, GPL 3) carry the other side. This code is
   written from scratch to match the agreement. Their source is not in this repository and must not be.
 
-## Manage screen music
+## Music
 
-- 1.4.0 (ODC ticket "Pick the music on the Manage screen", the author 2026-12-15: "let me pick from the music we have
-  available"). `ManageMusic`: every music set in the merged data/config/sounds.json ("music" keys, not music_none) by a
-  readable name, or the game's own; the pick in saves/common `oddisz_commons/manage_music`, so it holds for every game.
-  `ManageScreen` plays it when it opens (`playCustomMusic(1, 1, id, true)`) and stops it when it closes
-  (`playCustomMusic(1, 1, null)`), so the game's own music comes back. The Music button sits right of the tabs; its list
-  is a scroller over a solid dark backing (drawn in `renderBelow`), and a pick is handled on the next frame.
-- The test harness runs games with the sound off: the music itself is not heard there.
-- 1.4.1 (same ticket, Changes 2026-12-16, the author: "putting your cursor on a tooltip makes the music picker behind"):
-  pages kept working under the open list. From Zero's and Landlordsector's `Canvas` read the mouse themselves
-  (`Mouse.getX`, `isButtonDown`) and raise their own tooltip panel with `bringComponentToTop`, which the game repeats
-  for every parent, so the whole page rose over the list; a click on a row also reached the page's button under it.
-  Blocking mouse events does not help such pages. Now `toggleMusicList` takes the page off the screen (`frozen`) while
-  the list is open and the screen's plugin draws it in `renderBelow` (`UIComponentAPI.render`; a removed panel keeps
-  its last position). Off the screen a page gets no `advance` and no input. `thaw` puts it back once no mouse button is
-  held (else a held button reads as a new click there). `musicBlocker` covers the page area: a click outside the list
-  closes it. A tab switch or the screen closing clears `frozen` with the page.
-- 1.5.0 (ODC ticket "Music player controls on the Manage screen", the author 2026-12-16: "shuffle, next/previous track,
-  autoplay or repeat playing only this one. Kinda like spotify"). `ManageMusic` is a small player; a track is one music
-  set. Tracks play with `playCustomMusic(1, 1, id, false)` (no game looping), and `ManageMusic.advance` (every frame from
-  the screen's plugin) sees the end: the game reports a playing track by its file as the mod wrote it
-  (`getCurrentMusicId`, "nothing" when none plays; `F`/`K` in starfarer_obf `String` package, `sound.H`), so `Track.files`
-  keeps each set's file names (as written and without folder). Once seen, a different id means the track ended: Repeat
-  one starts it again, Autoplay plays `next`. Not seen within 10 s (music off, the harness) = no auto-skip. A track that
-  ends without our help brings the game's own music back within 0.5 s (its music thread), so the next track crossfades it
-  out. Timers use `System.nanoTime` (frame times run slow in an unfocused window). Shuffle: a dealt order of every track,
-  each once per round, a new round never starts with the track just played. Previous after 3 s restarts the track.
-  Modes in saves/common `oddisz_commons/manage_music_player` (`shuffle=`, `repeat=one|autoplay`; defaults off, one).
-- UI: Previous and Next are the game's buttons (CutStyle.TOP) beside the Music button, icons drawn in `Plugin.render`;
-  Shuffle, Autoplay, Repeat one are area checkboxes in a header row of the list container (its plugin's `buttonPressed`
-  -> `musicControl`). `showMusic` keeps the button name, the checked row and the toggles in step; the list opens with
-  `ensureVisible` on the playing row. Tested in the harness (sound off): order, shuffle round, modes saved, Previous
-  restart, and a faked track end for Autoplay and Repeat one. Real track ends need a game with sound.
+History: 1.4.0 picked the Manage screen's music from a drop-down list, 1.4.1 kept the page behind that list off the screen
+while it was open, 1.5.0 added the player (Previous, Next, Shuffle, Autoplay, Repeat one). 1.6.0 (ODC ticket "Music on
+every campaign screen: playlists per screen, set with the number keys", the author 2026-12-16; first asked as a new mod,
+then "You can put it inside the commons mod") replaced all of it with the `oddiszcommons.music` package:
+
+- `Library`: every music set in the merged data/config/sounds.json (not music_none), by a readable name, with its mod:
+  the first enabled mod whose own sounds.json (`loadJSON(path, modId)`) lists it, unless the game's own file
+  (`loadJSON(path, false)`) has it. `Track.files` keeps each set's file names, as written and without the folder.
+- `MusicScreen`: In space, Character, Fleet, Refit, Crew & Cargo, Map, Intel, Command, Manage, Market (docked), Fleet
+  encounter, plus OTHER_DIALOG (always the game's music). `current()` reads `getCurrentCoreTab` (null while no tab is
+  open), `Manage.isScreenOpen()` and the interaction dialog's target (a fleet = encounter, a real market = market).
+  With `dialogsFirst` (on) a market or fleet dialog wins also over a screen opened from it; off, the open screen wins.
+  null while the game's menu is open (nothing changes then).
+- `MusicPrefs`: saves/common `oddisz_commons/music` (JSON): ten playlists (names, track ids; keys 1-9 and 0), each
+  screen's playlist (0 = the game's own), shuffle, repeatOne (default), dialogsFirst (default). On the first start the
+  1.5.0 pick (`oddisz_commons/manage_music`) becomes playlist 1 on the Manage screen and the 1.5.0 modes carry over.
+- `Jukebox`: the player. `tick` every frame finds the screen and its playlist; the game's music where there is none.
+  A track goes on when the next screen's playlist has it; else that playlist resumes (`lastOf`: the last track with
+  Repeat one, the next one otherwise). Tracks play with `playCustomMusic(1, 1, id, false)` (no looping). The game
+  reports a playing track by its file (`getCurrentMusicId`; "nothing" when none plays; decompiled `String.F`/`K`,
+  `sound.H`): once our file has been seen, another id means it ended or the game's music took over (a market, a jump):
+  Repeat one starts it again, Autoplay the next. Not seen within 10 s (music off, the muted harness) = never skipped.
+  `stopIfOurs` fades our track out only while it is the one playing, so it never cuts a market's music that already
+  took over. A track picked in the library (`preview`) plays while the Manage screen is open, then the playlist again.
+  Shuffle: a dealt order per playlist, each track once per round. Previous after 3 s restarts the track. Timers use
+  `System.nanoTime` (frames run slow in an unfocused window).
+- `MusicTicker`: a transient `CampaignUIRenderingListener` (drawn every frame, also under screens and dialogs, where
+  paused frame scripts can miss frames). Runs `Jukebox.tick` and the Next/Previous keys (`Keyboard.isKeyDown`, once
+  per press). `MusicKeys`/`LunaKeys`: LunaLib Keycode settings `odc_musicNextKey`/`odc_musicPrevKey`, none by
+  default: the game's LWJGL has no media keys. Any error turns the music off for the session (logged).
+- `MusicPage` (Manage tab "Music", page id `oddisz_commons`): Now playing and the controls, the screens (click = next
+  playlist, right-click = the one before), "Markets and fleets keep their music", the library (All or one playlist, search,
+  rename, rows with the mod and the playlist digits). Hover a track and press 1-9 or 0 to toggle it in that playlist (as
+  Hullmods - Renewed's groups): read the key and repeat flag before `consume()` (the game throws when a consumed event
+  is read), consume only over a track so the Manage tab shortcuts (same keys) still work elsewhere. Area checkboxes keep
+  the text they were made with: the playlist row is built again after a rename.
+- `ManageScreen`: Previous, "Music: <track>" (opens the Music tab) and Next in the tab row; `open` counts open screens
+  for `Manage.isScreenOpen()`. The drop-down list, its blocker and the frozen page are gone.
+- Tested in the harness (sound off, 2026-12-16): every screen and dialog kind, the market rule both ways, number keys,
+  rename, search hint, a picked track, the keys. Real track ends need a game with sound.

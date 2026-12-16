@@ -1,3 +1,11 @@
+Version 1.6.0 (2026-12-16)
+- New Music tab on the Manage screen: every track of the game and your mods, with the mod it comes from. Ten playlists on the keys 1 to 9 and 0: hover a track and press a number to put it in that playlist or take it out. Name a playlist, show only one, search, click a track to play it now.
+- Your own music on every campaign screen: In space, Character, Fleet, Refit, Crew & Cargo, Map, Intel, Command, Manage, Market (docked) and Fleet encounter each play the game's music or one of your playlists.
+- Markets and fleets keep their music (on by default): while docked or talking to a fleet, the game's music for it plays, also in screens opened from there. Can be turned off on the Music tab.
+- Previous, Next, Shuffle, Autoplay and Repeat one now work within the playlist of the screen you are on. With LunaLib, Next track and Previous track keys work on any screen (none set at first).
+- The Music button on the Manage screen shows what plays and opens the Music tab; its drop-down list is gone. Your earlier pick becomes playlist 1, played on the Manage screen.
+- The Manage button now always shows, since the Music tab is always there.
+
 Version 1.5.0 (2026-12-16)
 - Music player on the Manage screen: Previous and Next buttons beside the Music button (Previous starts the track again after its first 3 seconds), and Shuffle, Autoplay and Repeat one at the top of the music list. Autoplay plays the next track when one ends; Repeat one plays the same track again. Shuffle plays every track once before any comes again. The modes hold for every game.
 - The music list opens at the track that is playing.

@@ -125,6 +125,24 @@ main menu, Load Game and Save As in the campaign) deletes the save at once. The 
 you to type DELETE no longer appears. Other popups, such as the one before overwriting a save, still
 appear. LunaLib is optional: without it the setting is off.
 
+## Music on every campaign screen
+
+The Manage screen has a **Music** tab. Every music track of the game and your enabled mods is in its library, with the
+mod it comes from.
+
+- **Playlists**: ten, on the keys 1 to 9 and 0. Hover a track and press a number to put it in that playlist or take it
+  out. Show one playlist, give it a name, search by track or mod name. Click a track to play it now.
+- **Screens**: In space, Character, Fleet, Refit, Crew & Cargo, Map, Intel, Command, Manage, Market (docked) and Fleet
+  encounter each play the game's own music or one playlist. Click a screen's button for the next playlist, right-click
+  for the one before.
+- **Markets and fleets keep their music** (on): while docked at a market or talking to a fleet, those settings play, also
+  in screens opened from there. Off, those screens play their own playlists.
+- **Player**: Previous, Next, Shuffle, Autoplay and Repeat one, within the playlist of the screen you are on. The tab row
+  of the Manage screen shows what plays, with Previous and Next beside it.
+- **Keys**: with LunaLib, Next track and Previous track keys work on any screen (none set at first).
+
+Everything is kept in `saves/common/oddisz_commons/music`, so it holds for every game.
+
 ## Shared furniture
 
 One furniture storage for every mod that has furniture (since 1.3.0; From Zero's captain's cabin is the
