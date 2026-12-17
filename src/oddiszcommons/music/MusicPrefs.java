@@ -16,7 +16,7 @@ import com.fs.starfarer.api.Global;
 
 /**
  * 1.6.0: the music settings, kept in saves/common so they hold for every game: ten playlists (keys 1 to 9 and 0, as the
- * groups of Hullmods - Renewed), each screen's playlist, Shuffle, Autoplay or Repeat one, and whether markets and fleets
+ * groups of Hullmods - Renewed), each screen's playlist, Shuffle, Autoplay, Repeat one, and whether markets and fleets
  * keep their music.
  */
 public final class MusicPrefs {
@@ -36,6 +36,8 @@ public final class MusicPrefs {
     private static final Map<MusicScreen, Integer> screens = new EnumMap<>(MusicScreen.class);
     private static boolean shuffle;
     private static boolean repeatOne = true;
+    /** 1.6.1: Autoplay and Repeat one switch on and off on their own; with both off a track plays once. */
+    private static boolean autoplay = true;
     private static boolean dialogsFirst = true;
     /** Bumped on every change, so open pages can see one. */
     private static int changes;
@@ -83,6 +85,11 @@ public final class MusicPrefs {
     public static synchronized boolean repeatOne() {
         load();
         return repeatOne;
+    }
+
+    public static synchronized boolean autoplay() {
+        load();
+        return autoplay;
     }
 
     public static synchronized boolean dialogsFirst() {
@@ -141,6 +148,12 @@ public final class MusicPrefs {
         save();
     }
 
+    public static synchronized void setAutoplay(boolean on) {
+        load();
+        autoplay = on;
+        save();
+    }
+
     public static synchronized void setDialogsFirst(boolean on) {
         load();
         dialogsFirst = on;
@@ -185,6 +198,7 @@ public final class MusicPrefs {
             }
             shuffle = o.optBoolean("shuffle", false);
             repeatOne = o.optBoolean("repeatOne", true);
+            autoplay = o.optBoolean("autoplay", true);
             dialogsFirst = o.optBoolean("dialogsFirst", true);
         } catch (Exception e) {
             LOG.warn("OddiszCommons: the music settings could not be read; starting fresh", e);
@@ -236,6 +250,7 @@ public final class MusicPrefs {
             o.put("screens", s);
             o.put("shuffle", shuffle);
             o.put("repeatOne", repeatOne);
+            o.put("autoplay", autoplay);
             o.put("dialogsFirst", dialogsFirst);
             Global.getSettings().writeTextFileToCommon(FILE, o.toString(2));
         } catch (Exception e) {

@@ -1,6 +1,7 @@
 package oddiszcommons.music;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,6 +22,7 @@ import com.fs.starfarer.api.ui.Alignment;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.CutStyle;
+import com.fs.starfarer.api.ui.Fonts;
 import com.fs.starfarer.api.ui.LabelAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TextFieldAPI;
@@ -58,6 +60,10 @@ public final class MusicPage implements ManagePage {
     private static final String RENAME = "odc_music_rename";
     private static final String SCREEN = "odc_music_screen:";
     private static final String FILTER = "odc_music_filter:";
+    /** The Playlists column: each playlist's key digit in its own place. */
+    private static final String ALL_DIGITS = "1 2 3 4 5 6 7 8 9 0";
+    /** The game's own font for group numbers (its zero is written with a stroke). */
+    private static final String DIGIT_FONT = Fonts.GROUP_NUM_FONT;
     private static final int[] PLAYLIST_KEYS = {Keyboard.KEY_1, Keyboard.KEY_2, Keyboard.KEY_3, Keyboard.KEY_4,
             Keyboard.KEY_5, Keyboard.KEY_6, Keyboard.KEY_7, Keyboard.KEY_8, Keyboard.KEY_9, Keyboard.KEY_0};
 
@@ -81,9 +87,16 @@ public final class MusicPage implements ManagePage {
     private TextFieldAPI search;
     private TextFieldAPI nameField;
     private LabelAPI countLabel;
+    /** One small label per playlist digit, drawn by the list on every row whose track is in that playlist. */
+    private final LabelAPI[] digitLabels = new LabelAPI[MusicPrefs.PLAYLISTS + 1];
+    /** Each digit's place in the column: where it stands in "1 2 3 4 5 6 7 8 9 0". */
+    private final float[] digitOffsets = new float[MusicPrefs.PLAYLISTS + 1];
+    private float digitsW;
+    private float digitH;
     private CustomPanelAPI listBox;
     private final Map<String, ButtonAPI> rows = new LinkedHashMap<>();
-    private final Map<String, LabelAPI> rowDigits = new HashMap<>();
+    /** The playlists each listed track is in, kept current with the settings. */
+    private final Map<String, int[]> rowPlaylists = new HashMap<>();
     private final List<String> shown = new ArrayList<>();
     /** 0 shows every track, 1 to 10 one playlist. Kept while the game runs. */
     private static int filter;
@@ -101,6 +114,7 @@ public final class MusicPage implements ManagePage {
         this.width = width;
         this.height = height;
         root = Global.getSettings().createCustom(width, height, new Plugin());
+        makeDigits();
         buildLeft();
         buildRight();
         buildList();
@@ -114,7 +128,7 @@ public final class MusicPage implements ManagePage {
         listBox = null;
         right = null;
         rows.clear();
-        rowDigits.clear();
+        rowPlaylists.clear();
         screenButtons.clear();
         heldKeys.clear();
     }
@@ -147,8 +161,11 @@ public final class MusicPage implements ManagePage {
         float tw = (LEFT_W - 8f) / 3f;
         shuffle = box(el, "Shuffle", SHUFFLE, 0f, y, tw,
                 "Next and Autoplay pick a playlist's tracks in a random order, each once before any comes again.");
-        autoplay = box(el, "Autoplay", AUTOPLAY, tw + 4f, y, tw, "When a track ends, the next one plays.");
-        one = box(el, "Repeat one", ONE, 2f * (tw + 4f), y, tw, "The track plays again each time it ends.");
+        autoplay = box(el, "Autoplay", AUTOPLAY, tw + 4f, y, tw,
+                "When a track ends, the next one plays. With Autoplay and Repeat one both off, a track plays once,"
+                        + " then the game's own music until you press Next or go to a screen with another playlist.");
+        one = box(el, "Repeat one", ONE, 2f * (tw + 4f), y, tw,
+                "The track plays again each time it ends (this comes before Autoplay). Click again to turn it off.");
         y += BTN_H + 16f;
         heading(el, "Screens", y);
         y += 26f;
@@ -237,8 +254,73 @@ public final class MusicPage implements ManagePage {
                 + " Click a track to play it now, again to stop.", Misc.getGrayColor(), 0f);
         hint.getPosition().inTL(0f, y);
         y += 22f;
+        // The list's columns: the track, its mod, and the playlists it is in.
+        right.addPara("Track", Misc.getGrayColor(), 0f).getPosition().inTL(8f, y);
+        right.addPara("Mod", Misc.getGrayColor(), 0f).getPosition().inTL(sourceX(), y);
+        LabelAPI playlistsHead = right.addPara("Playlists", Misc.getGrayColor(), 0f);
+        playlistsHead.getPosition().inTL(digitsX(), y);
+        right.addTooltipToPrevious(tip("The playlists a track is in, by their keys: 1 to 9, and 0 for the tenth."),
+                TooltipMakerAPI.TooltipLocation.BELOW);
+        y += 20f;
         headerH = y;
         root.addUIElement(right).inTL(rightX(), 0f);
+    }
+
+    private float sourceX() {
+        return rightW() * 0.5f;
+    }
+
+    /** Where the Playlists column starts: its digits end just short of the row's right edge. */
+    private float digitsX() {
+        return rightW() - 30f - digitsW;
+    }
+
+    /** The ten digit labels in the game's small group-number font, and where each digit stands in the column. */
+    private void makeDigits() {
+        for (int i = 1; i <= MusicPrefs.PLAYLISTS; i++) {
+            digitLabels[i] = Global.getSettings().createLabel(String.valueOf(MusicPrefs.digit(i)), DIGIT_FONT);
+            digitLabels[i].setColor(Misc.getBrightPlayerColor());
+        }
+        LabelAPI m = digitLabels[1];
+        for (int i = 1; i <= MusicPrefs.PLAYLISTS; i++) {
+            digitOffsets[i] = m.computeTextWidth(ALL_DIGITS.substring(0, 2 * (i - 1)));
+        }
+        digitsW = m.computeTextWidth(ALL_DIGITS);
+        digitH = m.computeTextHeight(ALL_DIGITS);
+    }
+
+    /** The playlists a track is in, as playlist numbers. */
+    private static int[] playlistsOf(String trackId) {
+        int n = 0;
+        int[] in = new int[MusicPrefs.PLAYLISTS];
+        for (int i = 1; i <= MusicPrefs.PLAYLISTS; i++) {
+            if (MusicPrefs.members(i).contains(trackId)) in[n++] = i;
+        }
+        return Arrays.copyOf(in, n);
+    }
+
+    /**
+     * Draws the Playlists column of the rows in view: each playlist the track is in shows its digit in that playlist's
+     * own place, so a 2 always stands under the 2 above it.
+     */
+    private void renderDigits(float alphaMult) {
+        if (listBox == null) return;
+        PositionAPI box = listBox.getPosition();
+        float bottom = box.getY();
+        float top = bottom + box.getHeight();
+        float x0 = box.getX() + digitsX();
+        for (Map.Entry<String, ButtonAPI> e : rows.entrySet()) {
+            int[] in = rowPlaylists.get(e.getKey());
+            if (in == null || in.length == 0) continue;
+            PositionAPI p = e.getValue().getPosition();
+            float y = p.getY() + (p.getHeight() - digitH) / 2f;
+            if (y < bottom || y + digitH > top) continue;
+            for (int i : in) {
+                LabelAPI l = digitLabels[i];
+                l.getPosition().setLocation(x0 + digitOffsets[i], y);
+                l.render(alphaMult);
+            }
+        }
     }
 
     private static String chip(int playlist) {
@@ -259,28 +341,20 @@ public final class MusicPage implements ManagePage {
         float listH = Math.max(60f, height - headerH - 4f);
         listBox = root.createCustomPanel(rw, listH, null);
         TooltipMakerAPI scroller = listBox.createUIElement(rw, listH, true);
-        CustomPanelAPI list = listBox.createCustomPanel(rw, contentH, new BaseCustomUIPanelPlugin() {
-            @Override
-            public void buttonPressed(Object buttonId) {
-                rowClick = buttonId;
-            }
-        });
+        CustomPanelAPI list = listBox.createCustomPanel(rw, contentH, new ListPlugin());
         TooltipMakerAPI el = list.createUIElement(rw, contentH, false);
         rows.clear();
-        rowDigits.clear();
+        rowPlaylists.clear();
         float y = 2f;
-        float sourceX = rw * 0.5f;
-        float digitsX = rw - 140f;
+        float sourceX = sourceX();
         for (Library.Track t : tracks) {
             ButtonAPI b = el.addAreaCheckbox(t.name, t.id, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
                     Misc.getBrightPlayerColor(), rw - 16f, ROW_H, 0f, true);
             b.getPosition().inTL(2f, y);
             LabelAPI source = el.addPara(t.source, Misc.getGrayColor(), 0f);
             source.getPosition().inTL(sourceX, y + 3f);
-            LabelAPI digits = el.addPara(digitsOf(t.id), Misc.getBrightPlayerColor(), 0f);
-            digits.getPosition().inTL(digitsX, y + 3f);
             rows.put(t.id, b);
-            rowDigits.put(t.id, digits);
+            rowPlaylists.put(t.id, playlistsOf(t.id));
             y += step;
         }
         if (tracks.isEmpty()) {
@@ -311,17 +385,6 @@ public final class MusicPage implements ManagePage {
         return out;
     }
 
-    private static String digitsOf(String trackId) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= MusicPrefs.PLAYLISTS; i++) {
-            if (MusicPrefs.members(i).contains(trackId)) {
-                if (sb.length() > 0) sb.append("  ");
-                sb.append(MusicPrefs.digit(i));
-            }
-        }
-        return sb.length() == 0 ? " " : sb.toString();
-    }
-
     // ---- Keeping it current ----------------------------------------------------------------------------------------
 
     private void refresh(boolean all) {
@@ -338,6 +401,8 @@ public final class MusicPage implements ManagePage {
                 info = "Picked in the library, until it ends or you leave";
             } else if (p > 0) {
                 info = "From " + MusicPrefs.label(p);
+            } else if (Jukebox.resting() > 0) {
+                info = MusicPrefs.label(Jukebox.resting()) + " played once: Next for more";
             } else {
                 info = "No playlist on the Manage screen";
             }
@@ -351,7 +416,7 @@ public final class MusicPage implements ManagePage {
         if (all || prefs != seenPrefs) {
             seenPrefs = prefs;
             shuffle.setChecked(MusicPrefs.shuffle());
-            autoplay.setChecked(!MusicPrefs.repeatOne());
+            autoplay.setChecked(MusicPrefs.autoplay());
             one.setChecked(MusicPrefs.repeatOne());
             first.setChecked(MusicPrefs.dialogsFirst());
             for (Map.Entry<MusicScreen, ButtonAPI> e : screenButtons.entrySet()) {
@@ -361,7 +426,7 @@ public final class MusicPage implements ManagePage {
                 e.getValue().setText(text);
             }
             for (int i = 0; i <= MusicPrefs.PLAYLISTS; i++) filters[i].setChecked(i == filter);
-            for (Map.Entry<String, LabelAPI> e : rowDigits.entrySet()) e.getValue().setText(digitsOf(e.getKey()));
+            for (Map.Entry<String, int[]> e : rowPlaylists.entrySet()) e.setValue(playlistsOf(e.getKey()));
             String count = shown.size() + (shown.size() == 1 ? " track" : " tracks");
             countLabel.setText(filter > 0 ? MusicPrefs.label(filter) + ": " + count : count + " in the game and your mods");
         }
@@ -377,9 +442,11 @@ public final class MusicPage implements ManagePage {
             MusicPrefs.setShuffle(!MusicPrefs.shuffle());
             Jukebox.shuffleChanged();
         } else if (AUTOPLAY.equals(s)) {
-            MusicPrefs.setRepeatOne(false);
+            MusicPrefs.setAutoplay(!MusicPrefs.autoplay());
+            Jukebox.modesChanged();
         } else if (ONE.equals(s)) {
-            MusicPrefs.setRepeatOne(true);
+            MusicPrefs.setRepeatOne(!MusicPrefs.repeatOne());
+            Jukebox.modesChanged();
         } else if (FIRST.equals(s)) {
             MusicPrefs.setDialogsFirst(!MusicPrefs.dialogsFirst());
         } else if (RENAME.equals(s)) {
@@ -462,6 +529,22 @@ public final class MusicPage implements ManagePage {
                 tooltip.addPara(text, 0f);
             }
         };
+    }
+
+    // ---- The list's plugin -----------------------------------------------------------------------------------------
+
+    /** Takes the clicks on the track rows and draws their Playlists column over them. */
+    private final class ListPlugin extends BaseCustomUIPanelPlugin {
+
+        @Override
+        public void buttonPressed(Object buttonId) {
+            rowClick = buttonId;
+        }
+
+        @Override
+        public void render(float alphaMult) {
+            renderDigits(alphaMult);
+        }
     }
 
     // ---- The page's plugin -----------------------------------------------------------------------------------------

@@ -1,3 +1,8 @@
+Version 1.6.1 (2026-12-17)
+- Music tab: a Playlists column shows the playlists each track is in, as small digits, each playlist in its own place.
+- Repeat one and Autoplay now switch off when clicked again. With both off, a track plays once, then the game's own music until you press Next or go to a screen with another playlist.
+- Quick clicks on Next, Previous or tracks no longer leave tracks open in the game's music player: a new track starts at most once a second, and only the last one clicked plays.
+
 Version 1.6.0 (2026-12-16)
 - New Music tab on the Manage screen: every track of the game and your mods, with the mod it comes from. Ten playlists on the keys 1 to 9 and 0: hover a track and press a number to put it in that playlist or take it out. Name a playlist, show only one, search, click a track to play it now.
 - Your own music on every campaign screen: In space, Character, Fleet, Refit, Crew & Cargo, Map, Intel, Command, Manage, Market (docked) and Fleet encounter each play the game's music or one of your playlists.

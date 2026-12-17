@@ -154,7 +154,8 @@ then "You can put it inside the commons mod") replaced all of it with the `oddis
   With `dialogsFirst` (on) a market or fleet dialog wins also over a screen opened from it; off, the open screen wins.
   null while the game's menu is open (nothing changes then).
 - `MusicPrefs`: saves/common `oddisz_commons/music` (JSON): ten playlists (names, track ids; keys 1-9 and 0), each
-  screen's playlist (0 = the game's own), shuffle, repeatOne (default), dialogsFirst (default). On the first start the
+  screen's playlist (0 = the game's own), shuffle, repeatOne (default), autoplay (default, since 1.6.1: the two switch
+  on and off on their own), dialogsFirst (default). On the first start the
   1.5.0 pick (`oddisz_commons/manage_music`) becomes playlist 1 on the Manage screen and the 1.5.0 modes carry over.
 - `Jukebox`: the player. `tick` every frame finds the screen and its playlist; the game's music where there is none.
   A track goes on when the next screen's playlist has it; else that playlist resumes (`lastOf`: the last track with
@@ -165,7 +166,12 @@ then "You can put it inside the commons mod") replaced all of it with the `oddis
   `stopIfOurs` fades our track out only while it is the one playing, so it never cuts a market's music that already
   took over. A track picked in the library (`preview`) plays while the Manage screen is open, then the playlist again.
   Shuffle: a dealt order per playlist, each track once per round. Previous after 3 s restarts the track. Timers use
-  `System.nanoTime` (frames run slow in an unfocused window).
+  `System.nanoTime` (frames run slow in an unfocused window). Repeat one comes before Autoplay; with both off the
+  playlist `resting` after its track: the game's music until the screen's playlist changes, Next, or a mode goes on.
+  1.6.1 pacing (the author's crash report, 2026-12-17): the game's `sound.H` keeps one waiting track while the old one
+  fades (1 s); a new request in that time replaces the waiting `sound.O` without closing it (its source, buffers and
+  file stay open; the author's log had 16 after quick clicks). So every `playCustomMusic` call, stops too, goes through
+  `request`: at most one per `MIN_GAP` (1.25 s), later ones wait and only the last is sent.
 - `MusicTicker`: a transient `CampaignUIRenderingListener` (drawn every frame, also under screens and dialogs, where
   paused frame scripts can miss frames). Runs `Jukebox.tick` and the Next/Previous keys (`Keyboard.isKeyDown`, once
   per press). `MusicKeys`/`LunaKeys`: LunaLib Keycode settings `odc_musicNextKey`/`odc_musicPrevKey`, none by
@@ -175,7 +181,11 @@ then "You can put it inside the commons mod") replaced all of it with the `oddis
   rename, rows with the mod and the playlist digits). Hover a track and press 1-9 or 0 to toggle it in that playlist (as
   Hullmods - Renewed's groups): read the key and repeat flag before `consume()` (the game throws when a consumed event
   is read), consume only over a track so the Manage tab shortcuts (same keys) still work elsewhere. Area checkboxes keep
-  the text they were made with: the playlist row is built again after a rename.
+  the text they were made with: the playlist row is built again after a rename. The Playlists column (1.6.1) is drawn
+  by the list's own plugin: ten `createLabel(digit, Fonts.GROUP_NUM_FONT)` labels, placed with
+  `getPosition().setLocation` at each digit's place in "1 2 3 4 5 6 7 8 9 0" and `render`ed on the rows in view. A
+  label's colour alpha is ignored (a see-through colour draws black, visible on a hovered or playing row), so hidden
+  digits are never drawn instead.
 - `ManageScreen`: Previous, "Music: <track>" (opens the Music tab) and Next in the tab row; `open` counts open screens
   for `Manage.isScreenOpen()`. The drop-down list, its blocker and the frozen page are gone.
 - Tested in the harness (sound off, 2026-12-16): every screen and dialog kind, the market rule both ways, number keys,
