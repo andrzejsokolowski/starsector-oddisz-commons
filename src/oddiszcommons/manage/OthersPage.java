@@ -48,6 +48,8 @@ final class OthersPage implements ManagePage {
 
     /** The page on screen right now, told when it goes away. */
     private Member open;
+    /** The tab while it is on screen, or null. */
+    private View view;
 
     private OthersPage() {
     }
@@ -89,6 +91,13 @@ final class OthersPage implements ManagePage {
         }
     }
 
+    /** 1.7.0: picks a page while the tab is open (the Music button); it is drawn on the next frame. */
+    synchronized void show(String modId) {
+        if (find(modId) == null) return;
+        if (view != null) view.picked(modId);
+        else selected = modId;
+    }
+
     synchronized String selected() {
         if (find(selected) == null) {
             selected = members.isEmpty() ? null : members.get(0).modId;
@@ -124,6 +133,7 @@ final class OthersPage implements ManagePage {
 
     @Override
     public void panelClosed() {
+        view = null;
         closeOpen();
     }
 
@@ -144,6 +154,7 @@ final class OthersPage implements ManagePage {
     public CustomPanelAPI createPanel(float width, float height) {
         closeOpen();
         View view = new View(width, height);
+        this.view = view;
         CustomPanelAPI root = Global.getSettings().createCustom(width, height, view);
         view.root = root;
         view.build(selected());
@@ -217,6 +228,7 @@ final class OthersPage implements ManagePage {
         }
 
         void picked(String modId) {
+            if (modId.equals(selected())) return;
             pending = modId;
         }
     }

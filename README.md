@@ -127,7 +127,7 @@ appear. LunaLib is optional: without it the setting is off.
 
 ## Music on every campaign screen
 
-The Manage screen has a **Music** tab. Every music track of the game and your enabled mods is in its library, with the
+The Manage screen has a **Music** page, on its Others tab. Every music track of the game and your enabled mods is in its library, with the
 mod it comes from.
 
 - **Playlists**: ten, on the keys 1 to 9 and 0. Hover a track and press a number to put it in that playlist or take it

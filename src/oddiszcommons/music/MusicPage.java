@@ -428,7 +428,7 @@ public final class MusicPage implements ManagePage {
             for (int i = 0; i <= MusicPrefs.PLAYLISTS; i++) filters[i].setChecked(i == filter);
             for (Map.Entry<String, int[]> e : rowPlaylists.entrySet()) e.setValue(playlistsOf(e.getKey()));
             String count = shown.size() + (shown.size() == 1 ? " track" : " tracks");
-            countLabel.setText(filter > 0 ? MusicPrefs.label(filter) + ": " + count : count + " in the game and your mods");
+            countLabel.setText(count);
         }
     }
 

@@ -176,7 +176,8 @@ then "You can put it inside the commons mod") replaced all of it with the `oddis
   paused frame scripts can miss frames). Runs `Jukebox.tick` and the Next/Previous keys (`Keyboard.isKeyDown`, once
   per press). `MusicKeys`/`LunaKeys`: LunaLib Keycode settings `odc_musicNextKey`/`odc_musicPrevKey`, none by
   default: the game's LWJGL has no media keys. Any error turns the music off for the session (logged).
-- `MusicPage` (Manage tab "Music", page id `oddisz_commons`): Now playing and the controls, the screens (click = next
+- `MusicPage` (since 1.7.0 a page of the Others tab, `Manage.addOtherPage`, page id `oddisz_commons`; the author: "I want to
+  coalesce the "music" tab into "Others""): Now playing and the controls, the screens (click = next
   playlist, right-click = the one before), "Markets and fleets keep their music", the library (All or one playlist, search,
   rename, rows with the mod and the playlist digits). Hover a track and press 1-9 or 0 to toggle it in that playlist (as
   Hullmods - Renewed's groups): read the key and repeat flag before `consume()` (the game throws when a consumed event
@@ -186,7 +187,7 @@ then "You can put it inside the commons mod") replaced all of it with the `oddis
   `getPosition().setLocation` at each digit's place in "1 2 3 4 5 6 7 8 9 0" and `render`ed on the rows in view. A
   label's colour alpha is ignored (a see-through colour draws black, visible on a hovered or playing row), so hidden
   digits are never drawn instead.
-- `ManageScreen`: Previous, "Music: <track>" (opens the Music tab) and Next in the tab row; `open` counts open screens
+- `ManageScreen`: Previous, "Music: <track>" (opens Others with Music picked, `OthersPage.show`) and Next in the tab row; `open` counts open screens
   for `Manage.isScreenOpen()`. The drop-down list, its blocker and the frozen page are gone.
 - Tested in the harness (sound off, 2026-12-16): every screen and dialog kind, the market rule both ways, number keys,
   rename, search hint, a picked track, the keys. Real track ends need a game with sound.

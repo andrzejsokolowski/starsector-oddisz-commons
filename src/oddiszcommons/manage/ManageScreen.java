@@ -31,7 +31,7 @@ final class ManageScreen {
     private static final String CLOSE_ID = "oddisz_commons_close";
     /**
      * 1.4.0 the Music button, 1.5.0 Previous and Next beside it. Since 1.6.0 the button shows what plays and opens the
-     * Music tab (the playlists, the screens, the player); the drop-down list of 1.4.0 is gone.
+     * Music page under Others (the playlists, the screens, the player); the drop-down list of 1.4.0 is gone.
      */
     private static final String MUSIC_ID = "oddisz_commons_music";
     private static final String PREV_ID = "oddisz_commons_music_prev";
@@ -116,7 +116,7 @@ final class ManageScreen {
         musicButton = row.addButton(musicText(), MUSIC_ID, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(),
                 Alignment.MID, CutStyle.TOP, MUSIC_W, TAB_HEIGHT, 0f);
         musicButton.getPosition().inTL(musicX(), 2f);
-        row.addTooltipToPrevious(textTip("What plays here. Click for the Music tab: your playlists, the music of each"
+        row.addTooltipToPrevious(textTip("What plays here. Click for the Music page: your playlists, the music of each"
                 + " screen, Shuffle, Autoplay and Repeat one."), TooltipMakerAPI.TooltipLocation.BELOW);
         prevButton = row.addButton("", PREV_ID, Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID,
                 CutStyle.TOP, NAV_W, TAB_HEIGHT, 0f);
@@ -246,7 +246,13 @@ final class ManageScreen {
             }
             if (MUSIC_ID.equals(buttonId)) {
                 musicButton.setChecked(false);
-                select(MusicPage.PAGE_ID);
+                // 1.7.0: Music is a page of the Others tab. Already on it: only the pick in its list changes.
+                if (selected != null && Manage.OTHERS_ID.equals(selected.modId)) {
+                    OthersPage.INSTANCE.show(MusicPage.PAGE_ID);
+                } else {
+                    OthersPage.INSTANCE.select(MusicPage.PAGE_ID);
+                    select(Manage.OTHERS_ID);
+                }
                 return;
             }
             if (PREV_ID.equals(buttonId) || NEXT_ID.equals(buttonId)) {

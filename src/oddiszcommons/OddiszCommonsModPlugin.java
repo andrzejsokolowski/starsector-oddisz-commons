@@ -17,8 +17,8 @@ public class OddiszCommonsModPlugin extends BaseModPlugin {
     public void onApplicationLoad() {
         Tips.load();
         Furniture.load();
-        // 1.6.0: the Music tab (playlists for every campaign screen).
-        Manage.addPage(MusicPage.PAGE_ID, MusicPage.TAB_NAME, new MusicPage());
+        // 1.6.0: Music (playlists for every campaign screen). 1.7.0: a page of the Others tab, no tab of its own.
+        Manage.addOtherPage(MusicPage.PAGE_ID, MusicPage.TAB_NAME, new MusicPage());
     }
 
     @Override

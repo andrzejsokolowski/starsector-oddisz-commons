@@ -1,3 +1,7 @@
+Version 1.7.0 (2026-12-26)
+- Music no longer has its own tab on the Manage screen. It is a page of the Others tab now, and the Music button at the top still opens it.
+- The Others tab is always the last one.
+
 Version 1.6.1 (2026-12-17)
 - Music tab: a Playlists column shows the playlists each track is in, as small digits, each playlist in its own place.
 - Repeat one and Autoplay now switch off when clicked again. With both off, a track plays once, then the game's own music until you press Next or go to a screen with another playlist.

@@ -51,7 +51,7 @@ public final class MusicTicker implements CampaignUIRenderingListener {
 
     private static void skip(boolean forward) {
         if (!Jukebox.canStep()) {
-            message("No playlist plays here: set one on the Music tab of the Manage screen.");
+            message("No playlist plays here: set one under Others, Music on the Manage screen.");
             return;
         }
         if (forward) {

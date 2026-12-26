@@ -78,11 +78,14 @@ final class PageRegistry {
 
     static synchronized List<Entry> all() {
         List<Entry> out = new ArrayList<>();
+        Entry others = null;
         for (Entry e : SLOTS) {
-            if (e != null) {
-                out.add(e);
-            }
+            if (e == null) continue;
+            if (Manage.OTHERS_ID.equals(e.modId)) others = e;
+            else out.add(e);
         }
+        // 1.7.0: the shared Others tab comes after the mods' own tabs (Music joins it before any mod is loaded).
+        if (others != null) out.add(others);
         return out;
     }
 
